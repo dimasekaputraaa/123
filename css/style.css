@@ -145,6 +145,123 @@ body {
     clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
 }
 
+/* Native Print-to-PDF: Exact 1:1 Web Layout on A4 Landscape (1 Piagam = 1 Page) */
+@media print {
+    @page {
+        size: A4 landscape;
+        margin: 4mm;
+    }
+
+    html,
+    body {
+        width: 100% !important;
+        background: #FFFFFF !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .admin-chrome,
+    .no-print,
+    #wall-spotlight-modal,
+    #admin-login-view,
+    #admin-loading-view,
+    #panel-table {
+        display: none !important;
+    }
+
+    #wall-container {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .piagam-outer {
+        border: 8px solid #0B2545 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        page-break-after: always !important;
+        break-after: page !important;
+    }
+
+    .piagam-outer:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+    }
+
+    .piagam-gold-frame {
+        border: 2px solid #C5A059 !important;
+        padding: 3px !important;
+    }
+
+    .piagam-inner {
+        padding: 10px 18px !important;
+        border: 1.5px solid #C5A059 !important;
+    }
+
+    .piagam-inner h2 {
+        font-size: 20px !important;
+        line-height: 1.2 !important;
+    }
+
+    .piagam-ribbon {
+        padding: 4px 22px !important;
+        font-size: 9px !important;
+        border: 1px solid #0B2545 !important;
+    }
+
+    .piagam-inner ul,
+    .piagam-inner p {
+        font-size: 9.5px !important;
+        line-height: 1.32 !important;
+    }
+
+    /* Force 18 Left + Center Seal + 18 Right side-by-side in print */
+    #piagam-signature-area {
+        display: grid !important;
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        align-items: center !important;
+        margin-top: 10px !important;
+    }
+
+    #piagam-grid-left,
+    #piagam-grid-right {
+        grid-column: span 5 / span 5 !important;
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: 6px 6px !important;
+    }
+
+    #piagam-seal-col {
+        grid-column: span 2 / span 2 !important;
+        padding: 0 !important;
+    }
+
+    #piagam-seal-col img,
+    #piagam-seal-col svg {
+        width: 92px !important;
+        height: 92px !important;
+    }
+
+    .piagam-slot {
+        height: 54px !important;
+        padding-left: 2px !important;
+        padding-right: 2px !important;
+    }
+
+    .piagam-slot > div:first-child {
+        height: 32px !important;
+    }
+
+    .piagam-slot p {
+        font-size: 7px !important;
+        line-height: 1.15 !important;
+    }
+}
+
 /* Signature Slot on Piagam */
 .piagam-slot {
     transition: transform 0.2s ease, background-color 0.2s ease;

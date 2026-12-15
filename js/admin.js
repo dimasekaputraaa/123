@@ -43,14 +43,17 @@
     const elWallProgressText = document.getElementById('wall-progress-text');
     const elWallProgressPercent = document.getElementById('wall-progress-percent');
     const elWallProgressBar = document.getElementById('wall-progress-bar');
-    const elWallSiteStats = document.getElementById('wall-site-stats');
+    const elBtnWallSiteSummary = document.getElementById('btn-wall-site-summary');
+    const elWallSiteSummaryText = document.getElementById('wall-site-summary-text');
     const elWallSearch = document.getElementById('wall-search');
+    const elPiagamCaptureArea = document.getElementById('piagam-capture-area');
     const elPiagamGridLeft = document.getElementById('piagam-grid-left');
     const elPiagamGridRight = document.getElementById('piagam-grid-right');
     const elBtnWallPrev = document.getElementById('btn-wall-prev');
     const elBtnWallNext = document.getElementById('btn-wall-next');
     const elWallPageIndicator = document.getElementById('wall-page-indicator');
     const elBtnWallAutoSlide = document.getElementById('btn-wall-autoslide');
+    const elBtnExportPdf = document.getElementById('btn-export-pdf');
     const elBtnFullscreen = document.getElementById('btn-fullscreen');
     const elBtnExitFullscreen = document.getElementById('btn-exit-fullscreen');
 
@@ -69,6 +72,8 @@
     const elStatUnsignedParticipants = document.getElementById('stat-unsigned-participants');
     const elStatTotalSites = document.getElementById('stat-total-sites');
     const elAdminSitesWrap = document.getElementById('admin-sites-wrap');
+    const elAdminSitesCountLabel = document.getElementById('admin-sites-count-label');
+    const elBtnToggleSitesList = document.getElementById('btn-toggle-sites-list');
     const elAdminSitesList = document.getElementById('admin-sites-list');
     const elImportFileInput = document.getElementById('import-file-input');
     const elBtnImportExcel = document.getElementById('btn-import-excel');
@@ -198,10 +203,13 @@
                 elAdminSitesList.innerHTML = '';
             } else {
                 elAdminSitesWrap.classList.remove('hidden');
+                if (elAdminSitesCountLabel) {
+                    elAdminSitesCountLabel.textContent = `Daftar Site Terdaftar (${sites.length} Site)`;
+                }
                 elAdminSitesList.innerHTML = sites
                     .map(
                         (s) =>
-                            `<span class="px-2.5 py-1 border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-medium text-[#0F172A] rounded-none">${escapeHtml(s.name)}</span>`
+                            `<span class="px-2 py-0.5 border border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-medium text-[#0F172A] rounded-none">${escapeHtml(s.name)}</span>`
                     )
                     .join('');
             }
@@ -300,6 +308,7 @@
                     <img
                         src="${escapeHtml(participant.signature_url)}"
                         alt="Tanda tangan ${escapeHtml(participant.full_name)}"
+                        crossorigin="anonymous"
                         loading="lazy"
                         class="max-h-full max-w-full object-contain"
                     >
@@ -330,29 +339,15 @@
         elWallProgressPercent.textContent = `${percent}%`;
         elWallProgressBar.style.width = `${percent}%`;
 
-        // Render per-site live stats strip
-        if (elWallSiteStats) {
-            const siteCounts = new Map();
-            sites.forEach((s) => siteCounts.set(s.name, 0));
-            allSigned.forEach((p) => {
-                const siteName = p.department || 'Lainnya';
-                siteCounts.set(siteName, (siteCounts.get(siteName) || 0) + 1);
-            });
-
-            if (siteCounts.size > 0) {
-                elWallSiteStats.classList.remove('hidden');
-                elWallSiteStats.innerHTML = Array.from(siteCounts.entries())
-                    .map(
-                        ([name, count]) => `
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 border border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-medium text-[#0F172A] rounded-none">
-                                <span class="text-slate-600">${escapeHtml(name)}</span>
-                                <span class="px-1 bg-[#0B2545] text-white font-mono text-[9px]">${count}</span>
-                            </span>
-                        `
-                    )
-                    .join('');
+        // Compact Site Summary button (prevents 500+ chips from pushing Piagam off-screen)
+        if (elBtnWallSiteSummary && elWallSiteSummaryText) {
+            const activeSiteSet = new Set(allSigned.map((p) => p.department).filter(Boolean));
+            const totalSitesCount = Math.max(sites.length, activeSiteSet.size);
+            if (totalSitesCount > 0) {
+                elBtnWallSiteSummary.classList.remove('hidden');
+                elWallSiteSummaryText.textContent = `${activeSiteSet.size} / ${totalSitesCount} Site Aktif`;
             } else {
-                elWallSiteStats.classList.add('hidden');
+                elBtnWallSiteSummary.classList.add('hidden');
             }
         }
 
@@ -747,6 +742,108 @@
         window.XLSX.writeFile(wb, 'template-site.xlsx');
     }
 
+    // Export Piagam & Signatures to PDF using Browser Native Print Engine (1:1 exact web layout)
+    async function handleExportPiagamPdf() {
+        if (!elPiagamCaptureArea) return;
+
+        const allSigned = participants
+            .filter((p) => p.has_signed && p.signature_url)
+            .sort((a, b) => new Date(a.signed_at || 0) - new Date(b.signed_at || 0));
+
+        const totalPages = Math.max(1, Math.ceil(allSigned.length / PIAGAM_SLOTS_PER_PAGE));
+        const previousPage = wallPage;
+        const previousSearch = wallSearchQuery;
+
+        if (wallSearchQuery) {
+            wallSearchQuery = '';
+            if (elWallSearch) elWallSearch.value = '';
+        }
+
+        // If only 1 page, print directly; if multiple pages, clone extra pages for printing
+        const extraClones = [];
+        const parentContainer = elPiagamCaptureArea.parentElement;
+
+        try {
+            if (totalPages > 1 && parentContainer) {
+                for (let page = 2; page <= totalPages; page++) {
+                    wallPage = page;
+                    renderWall();
+                    const clone = elPiagamCaptureArea.cloneNode(true);
+                    clone.removeAttribute('id');
+                    clone.classList.add('mt-6');
+                    parentContainer.appendChild(clone);
+                    extraClones.push(clone);
+                }
+                wallPage = 1;
+                renderWall();
+            }
+
+            // Wait for all images in all pages to finish loading before opening print dialog
+            const allImgs = Array.from(parentContainer.querySelectorAll('.piagam-outer img')).filter(
+                (img) => !img.classList.contains('hidden')
+            );
+            await Promise.all(
+                allImgs.map((img) => {
+                    if (img.complete) return Promise.resolve();
+                    return new Promise((resolve) => {
+                        img.onload = resolve;
+                        img.onerror = resolve;
+                        setTimeout(resolve, 3000);
+                    });
+                })
+            );
+
+            window.print();
+        } finally {
+            extraClones.forEach((c) => c.remove());
+            wallPage = previousPage;
+            wallSearchQuery = previousSearch;
+            if (elWallSearch) elWallSearch.value = previousSearch;
+            renderWall();
+        }
+    }
+
+    // Open Active Sites Breakdown Modal
+    function showActiveSitesModal() {
+        const siteCounts = new Map();
+        participants
+            .filter((p) => p.has_signed)
+            .forEach((p) => {
+                const name = p.department || 'Lainnya';
+                siteCounts.set(name, (siteCounts.get(name) || 0) + 1);
+            });
+
+        const sorted = Array.from(siteCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+        if (sorted.length === 0) {
+            window.Swal.fire({
+                icon: 'info',
+                title: 'Ringkasan Site',
+                text: `Total ${sites.length} Site terdaftar. Belum ada peserta yang menandatangani.`,
+                confirmButtonColor: '#0F172A'
+            });
+            return;
+        }
+
+        const listHtml = sorted
+            .map(
+                ([name, count]) => `
+                    <div class="flex items-center justify-between py-2 px-3 border-b border-[#E2E8F0] text-xs text-left">
+                        <span class="font-medium text-[#0F172A]">${escapeHtml(name)}</span>
+                        <span class="px-2 py-0.5 bg-[#0B2545] text-white font-mono text-[11px]">${count}</span>
+                    </div>
+                `
+            )
+            .join('');
+
+        window.Swal.fire({
+            title: `Site Aktif (${sorted.length} / ${Math.max(sites.length, sorted.length)})`,
+            html: `<div class="max-h-80 overflow-y-auto border border-[#E2E8F0] bg-white">${listHtml}</div>`,
+            confirmButtonText: 'Tutup',
+            confirmButtonColor: '#0F172A'
+        });
+    }
+
     // Export Attendance Report (.xlsx)
     function handleExportAttendanceReport() {
         if (!window.XLSX || participants.length === 0) {
@@ -934,6 +1031,27 @@
     if (elSpotlightModal) {
         elSpotlightModal.addEventListener('click', (e) => {
             if (e.target === elSpotlightModal) closeSpotlightModal();
+        });
+    }
+
+    if (elBtnExportPdf) {
+        elBtnExportPdf.addEventListener('click', handleExportPiagamPdf);
+    }
+
+    if (elBtnWallSiteSummary) {
+        elBtnWallSiteSummary.addEventListener('click', showActiveSitesModal);
+    }
+
+    if (elBtnToggleSitesList && elAdminSitesList) {
+        elBtnToggleSitesList.addEventListener('click', () => {
+            const isHidden = elAdminSitesList.classList.contains('hidden');
+            if (isHidden) {
+                elAdminSitesList.classList.remove('hidden');
+                elBtnToggleSitesList.textContent = 'Sembunyikan Daftar';
+            } else {
+                elAdminSitesList.classList.add('hidden');
+                elBtnToggleSitesList.textContent = 'Tampilkan Daftar';
+            }
         });
     }
 
