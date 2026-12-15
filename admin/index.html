@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Digital Signature Wall</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        surface: '#F8FAFC',
+                        ink: '#0F172A',
+                        borderline: '#E2E8F0'
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Google Fonts: Editorial Serif + Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="../css/style.css">
+
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- SweetAlert2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- SheetJS (xlsx) CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-white text-[#0F172A] min-h-screen flex flex-col">
+
+    <!-- Config Warning Banner -->
+    <div id="admin-config-warning" class="hidden border-b border-amber-300 bg-amber-50 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex items-center gap-3 text-xs text-amber-900">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-700 shrink-0"></i>
+            <span>Konfigurasi Supabase belum diisi. Silakan atur <code class="bg-amber-100 px-1">SUPABASE_URL</code> dan <code class="bg-amber-100 px-1">SUPABASE_ANON_KEY</code> di <code class="bg-amber-100 px-1">js/config.js</code>.</span>
+        </div>
+    </div>
+
+    <!-- Auth Loading View -->
+    <div id="admin-loading-view" class="flex-1 flex items-center justify-center p-6">
+        <div class="border border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center rounded-none">
+            <i data-lucide="loader-2" class="w-6 h-6 text-[#0F172A] animate-spin-fast mx-auto mb-3"></i>
+            <p class="text-sm font-medium text-[#0F172A]">Memeriksa sesi admin...</p>
+        </div>
+    </div>
+
+    <!-- Admin Login View -->
+    <div id="admin-login-view" class="hidden flex-1 flex items-center justify-center p-4 bg-[#F8FAFC]">
+        <div class="w-full max-w-md border border-[#E2E8F0] bg-white p-8 rounded-none">
+            <div class="flex items-center gap-3 pb-5 mb-6 border-b border-[#E2E8F0]">
+                <div class="w-10 h-10 border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-center rounded-none">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-[#0F172A]"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-semibold text-[#0F172A] uppercase tracking-tight">Admin Portal</h1>
+                    <p class="text-xs text-slate-500">Digital Signature Wall &amp; Attendance</p>
+                </div>
+            </div>
+
+            <form id="admin-login-form" class="space-y-4" novalidate>
+                <div>
+                    <label for="admin-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Email Admin
+                    </label>
+                    <input
+                        type="email"
+                        id="admin-email"
+                        required
+                        autocomplete="email"
+                        placeholder="admin@instansi.go.id"
+                        class="w-full px-3 py-2.5 text-sm border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0F172A] rounded-none"
+                    >
+                </div>
+
+                <div>
+                    <label for="admin-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                        Kata Sandi
+                    </label>
+                    <input
+                        type="password"
+                        id="admin-password"
+                        required
+                        autocomplete="current-password"
+                        placeholder="Masukkan kata sandi"
+                        class="w-full px-3 py-2.5 text-sm border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0F172A] rounded-none"
+                    >
+                </div>
+
+                <div id="admin-login-error" class="hidden border border-red-300 bg-red-50 px-3 py-2.5 text-xs text-red-700 flex items-center gap-2 rounded-none">
+                    <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                    <span id="admin-login-error-text"></span>
+                </div>
+
+                <button
+                    type="submit"
+                    id="btn-admin-login"
+                    class="w-full bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-medium py-3 px-4 flex items-center justify-center gap-2 transition-colors disabled:opacity-60 rounded-none"
+                >
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Masuk ke Dashboard</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard View -->
+    <div id="admin-dashboard-view" class="hidden flex-1 flex flex-col">
+
+        <!-- Top Navigation Bar (Hidden in Fullscreen) -->
+        <header class="admin-chrome border-b border-[#E2E8F0] bg-[#F8FAFC]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 border border-[#E2E8F0] bg-white flex items-center justify-center rounded-none">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 text-[#0F172A]"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm font-semibold text-[#0F172A] uppercase tracking-tight">
+                            Digital Signature Wall
+                        </h1>
+                        <p id="admin-user-email" class="text-xs text-slate-500">-</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <span id="realtime-status" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#E2E8F0] bg-white text-xs text-slate-600 rounded-none">
+                        <span id="realtime-dot" class="w-2 h-2 bg-slate-400 inline-block"></span>
+                        <span id="realtime-label">Menghubungkan...</span>
+                    </span>
+
+                    <button
+                        type="button"
+                        id="btn-admin-logout"
+                        class="px-3 py-1.5 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-xs font-medium text-[#0F172A] inline-flex items-center gap-1.5 rounded-none"
+                    >
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>Keluar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mode Switcher Tabs -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-0 border-t border-[#E2E8F0]">
+                <button
+                    type="button"
+                    id="tab-wall"
+                    class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 border-[#0F172A] text-[#0F172A] bg-white inline-flex items-center gap-2 rounded-none"
+                >
+                    <i data-lucide="monitor" class="w-4 h-4"></i>
+                    <span>Live Signature Wall</span>
+                </button>
+                <button
+                    type="button"
+                    id="tab-table"
+                    class="px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b-2 border-transparent text-slate-500 hover:text-[#0F172A] inline-flex items-center gap-2 rounded-none"
+                >
+                    <i data-lucide="table-2" class="w-4 h-4"></i>
+                    <span>Monitoring &amp; Manajemen Peserta</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- MODE 1: Live Signature Wall (Projector / Editorial Open-Sheet View) -->
+        <section id="panel-wall" class="flex-1 bg-white">
+            <div id="wall-container" class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
+
+                <!-- Editorial Hero Header & Live Progress -->
+                <div class="pb-8 mb-8 border-b border-[#E2E8F0]">
+                    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+                        <div class="max-w-2xl">
+                            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-2">
+                                Digital Signature Wall
+                            </p>
+                            <h2 class="font-editorial text-3xl sm:text-4xl lg:text-[42px] font-medium text-[#0F172A] leading-[1.15] tracking-tight">
+                                Setiap goresan menyimpan cerita dan jejak kehadiran.
+                            </h2>
+                            <p id="wall-progress-text" class="text-sm text-slate-500 mt-3">
+                                0 / 0 Peserta Telah Bertanda Tangan
+                            </p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-4 shrink-0">
+                            <div class="text-left lg:text-right">
+                                <span class="text-[10px] uppercase tracking-widest text-slate-400 block">Progres Kehadiran</span>
+                                <span id="wall-progress-percent" class="font-editorial text-2xl font-semibold text-[#0F172A]">0%</span>
+                            </div>
+
+                            <button
+                                type="button"
+                                id="btn-fullscreen"
+                                class="px-4 py-2.5 border border-[#0F172A] bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors rounded-none"
+                            >
+                                <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                                <span>Mode Layar Penuh</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                id="btn-exit-fullscreen"
+                                class="hidden px-4 py-2.5 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-[#0F172A] text-xs font-medium inline-flex items-center gap-2 transition-colors rounded-none"
+                            >
+                                <i data-lucide="minimize-2" class="w-4 h-4"></i>
+                                <span>Keluar Layar Penuh</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Subtle Progress Bar -->
+                    <div class="w-full h-1 bg-[#F8FAFC] mt-6 overflow-hidden">
+                        <div id="wall-progress-bar" class="h-full bg-[#0F172A] transition-all duration-500" style="width: 0%;"></div>
+                    </div>
+
+                    <!-- Per-Site Live Stats Strip -->
+                    <div id="wall-site-stats" class="hidden mt-4 flex flex-wrap items-center gap-2"></div>
+                </div>
+
+                <!-- Wall Search Bar -->
+                <div class="flex justify-end mb-8">
+                    <div class="relative w-full sm:w-72">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                        </span>
+                        <input
+                            type="text"
+                            id="wall-search"
+                            placeholder="Cari nama, site, atau pesan..."
+                            class="w-full pl-9 pr-3 py-2 text-xs border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0F172A] rounded-none"
+                        >
+                    </div>
+                </div>
+
+                <!-- Empty Wall State -->
+                <div id="wall-empty" class="hidden border border-[#E2E8F0] bg-[#F8FAFC] p-12 text-center rounded-none">
+                    <i data-lucide="pen-line" class="w-8 h-8 text-slate-400 mx-auto mb-3"></i>
+                    <p class="text-sm font-medium text-[#0F172A]">Belum ada tanda tangan masuk</p>
+                    <p class="text-xs text-slate-500 mt-1">Tanda tangan peserta akan muncul secara otomatis di layar ini.</p>
+                </div>
+
+                <!-- Open-Sheet Signature Grid (Max 40 active DOM entries by default) -->
+                <div id="wall-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10"></div>
+
+                <!-- Load More Button -->
+                <div id="wall-load-more-wrap" class="hidden mt-10 text-center">
+                    <button
+                        type="button"
+                        id="btn-wall-load-more"
+                        class="px-6 py-2.5 border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-semibold uppercase tracking-wider text-[#0F172A] inline-flex items-center gap-2 rounded-none"
+                    >
+                        <i data-lucide="chevrons-down" class="w-4 h-4"></i>
+                        <span>Muat Lebih Banyak</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MODE 2: Monitoring & Participant Management Table -->
+        <section id="panel-table" class="hidden flex-1">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+
+                <!-- Summary Stats Row -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="border border-[#E2E8F0] bg-[#F8FAFC] p-4 rounded-none">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Peserta</p>
+                        <p id="stat-total-participants" class="text-2xl font-bold text-[#0F172A] mt-1">0</p>
+                    </div>
+                    <div class="border border-[#E2E8F0] bg-[#F8FAFC] p-4 rounded-none">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sudah Tanda Tangan</p>
+                        <p id="stat-signed-participants" class="text-2xl font-bold text-[#0F172A] mt-1">0</p>
+                    </div>
+                    <div class="border border-[#E2E8F0] bg-[#F8FAFC] p-4 rounded-none">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Belum Tanda Tangan</p>
+                        <p id="stat-unsigned-participants" class="text-2xl font-bold text-[#0F172A] mt-1">0</p>
+                    </div>
+                    <div class="border border-[#E2E8F0] bg-[#F8FAFC] p-4 rounded-none">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Site Terdaftar</p>
+                        <p id="stat-total-sites" class="text-2xl font-bold text-[#0F172A] mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Registered Sites Strip -->
+                <div id="admin-sites-wrap" class="hidden border border-[#E2E8F0] bg-white p-3.5 rounded-none">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-1">Daftar Site:</span>
+                        <div id="admin-sites-list" class="flex flex-wrap items-center gap-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- Action Toolbar -->
+                <div class="border border-[#E2E8F0] bg-[#F8FAFC] p-4 flex flex-wrap items-center justify-between gap-3 rounded-none">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" class="hidden">
+                        <button
+                            type="button"
+                            id="btn-import-excel"
+                            class="px-3.5 py-2 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 rounded-none"
+                        >
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>Impor Site (.xlsx / .csv)</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btn-download-template"
+                            class="px-3.5 py-2 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-[#0F172A] text-xs font-medium inline-flex items-center gap-2 rounded-none"
+                        >
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <span>Unduh Template Site (.xlsx)</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btn-export-report"
+                            class="px-3.5 py-2 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-[#0F172A] text-xs font-medium inline-flex items-center gap-2 rounded-none"
+                        >
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                            <span>Ekspor Laporan Kehadiran (.xlsx)</span>
+                        </button>
+                    </div>
+
+                    <button
+                        type="button"
+                        id="btn-refresh-data"
+                        class="px-3 py-2 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 rounded-none"
+                    >
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Muat Ulang</span>
+                    </button>
+                </div>
+
+                <!-- Search, Filter & Page Size Controls -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-6 relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </span>
+                        <input
+                            type="text"
+                            id="table-search"
+                            placeholder="Cari nama peserta atau site..."
+                            class="w-full pl-9 pr-3 py-2 text-xs border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A] rounded-none"
+                        >
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <select
+                            id="table-filter-status"
+                            class="w-full px-3 py-2 text-xs border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A] rounded-none"
+                        >
+                            <option value="all">Semua Status</option>
+                            <option value="signed">Sudah Tanda Tangan</option>
+                            <option value="unsigned">Belum Tanda Tangan</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <select
+                            id="table-page-size"
+                            class="w-full px-3 py-2 text-xs border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:border-[#0F172A] rounded-none"
+                        >
+                            <option value="25">25 baris / halaman</option>
+                            <option value="50">50 baris / halaman</option>
+                            <option value="100">100 baris / halaman</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Data Table -->
+                <div class="border border-[#E2E8F0] bg-white overflow-x-auto rounded-none">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                                <th class="py-3 px-4">Nama Lengkap</th>
+                                <th class="py-3 px-4">Site</th>
+                                <th class="py-3 px-4">Pesan / Kata-Kata</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4">Waktu Tanda Tangan</th>
+                                <th class="py-3 px-4 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-[#E2E8F0] text-xs text-[#0F172A]"></tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Footer -->
+                <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+                    <span id="table-info">Menampilkan 0 data</span>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            id="btn-prev-page"
+                            class="px-3 py-1.5 border border-[#E2E8F0] bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1 rounded-none"
+                        >
+                            <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            <span>Sebelumnya</span>
+                        </button>
+                        <span id="table-page-indicator" class="px-2 font-medium text-[#0F172A]">Halaman 1 / 1</span>
+                        <button
+                            type="button"
+                            id="btn-next-page"
+                            class="px-3 py-1.5 border border-[#E2E8F0] bg-white hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1 rounded-none"
+                        >
+                            <span>Berikutnya</span>
+                            <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="../js/config.js"></script>
+    <script src="../js/admin.js"></script>
+</body>
+</html>
