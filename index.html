@@ -90,21 +90,35 @@
 
             <form id="login-form" class="space-y-4" novalidate>
                 <div>
-                    <label for="input-site" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
+                    <label for="input-site-search" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">
                         Pilih Site
                     </label>
-                    <div class="relative">
+                    <div class="relative" id="site-combobox">
                         <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                            <i data-lucide="building-2" class="w-4 h-4"></i>
+                            <i data-lucide="search" class="w-4 h-4"></i>
                         </span>
-                        <select
-                            id="input-site"
-                            name="site"
-                            required
-                            class="w-full pl-10 pr-3 py-2.5 text-sm border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0F172A] rounded-none"
+                        <input
+                            type="text"
+                            id="input-site-search"
+                            autocomplete="off"
+                            placeholder="Memuat daftar site..."
+                            class="w-full pl-10 pr-9 py-2.5 text-sm border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0F172A] rounded-none"
                         >
-                            <option value="">Memuat daftar site...</option>
-                        </select>
+                        <input type="hidden" id="input-site" name="site" value="">
+                        <button
+                            type="button"
+                            id="btn-toggle-site-list"
+                            tabindex="-1"
+                            aria-label="Tampilkan daftar site"
+                            class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-[#0F172A]"
+                        >
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+
+                        <ul
+                            id="site-dropdown-list"
+                            class="hidden absolute left-0 right-0 z-30 mt-1 border border-[#0F172A] bg-white max-h-56 overflow-y-auto shadow-md divide-y divide-[#E2E8F0] rounded-none"
+                        ></ul>
                     </div>
                 </div>
 

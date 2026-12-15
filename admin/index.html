@@ -174,98 +174,280 @@
             </div>
         </header>
 
-        <!-- MODE 1: Live Signature Wall (Projector / Editorial Open-Sheet View) -->
-        <section id="panel-wall" class="flex-1 bg-white">
-            <div id="wall-container" class="max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
+        <!-- MODE 1: Live Signature Wall (Pakta Integritas Piagam View) -->
+        <section id="panel-wall" class="flex-1 bg-[#F8FAFC]">
+            <div id="wall-container" class="max-w-[1400px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
 
-                <!-- Editorial Hero Header & Live Progress -->
-                <div class="pb-8 mb-8 border-b border-[#E2E8F0]">
-                    <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
-                        <div class="max-w-2xl">
-                            <p class="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 mb-2">
-                                Digital Signature Wall
-                            </p>
-                            <h2 class="font-editorial text-3xl sm:text-4xl lg:text-[42px] font-medium text-[#0F172A] leading-[1.15] tracking-tight">
-                                Setiap goresan menyimpan cerita dan jejak kehadiran.
-                            </h2>
-                            <p id="wall-progress-text" class="text-sm text-slate-500 mt-3">
+                <!-- Compact Live Control Bar -->
+                <div class="border border-[#E2E8F0] bg-white px-4 py-3 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-none">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div>
+                            <p id="wall-progress-text" class="text-xs sm:text-sm font-semibold text-[#0F172A]">
                                 0 / 0 Peserta Telah Bertanda Tangan
                             </p>
+                            <div class="w-48 h-1.5 bg-[#F8FAFC] border border-[#E2E8F0] mt-1 overflow-hidden">
+                                <div id="wall-progress-bar" class="h-full bg-[#0B2545] transition-all duration-500" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <span id="wall-progress-percent" class="text-sm font-bold text-[#0B2545] px-2 py-1 border border-[#E2E8F0] bg-[#F8FAFC]">0%</span>
+                        <div id="wall-site-stats" class="hidden flex flex-wrap items-center gap-1.5"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Search -->
+                        <div class="relative w-48 sm:w-56">
+                            <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <input
+                                type="text"
+                                id="wall-search"
+                                placeholder="Cari nama, site, pesan..."
+                                class="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0F172A] rounded-none"
+                            >
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-4 shrink-0">
-                            <div class="text-left lg:text-right">
-                                <span class="text-[10px] uppercase tracking-widest text-slate-400 block">Progres Kehadiran</span>
-                                <span id="wall-progress-percent" class="font-editorial text-2xl font-semibold text-[#0F172A]">0%</span>
+                        <!-- Piagam Page Controls (36 slots/page) -->
+                        <div class="inline-flex items-center border border-[#E2E8F0] bg-[#F8FAFC] rounded-none">
+                            <button type="button" id="btn-wall-prev" class="px-2 py-1.5 hover:bg-slate-200 disabled:opacity-40 text-xs" title="Halaman Sebelumnya">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span id="wall-page-indicator" class="px-2.5 text-[11px] font-medium text-[#0F172A] whitespace-nowrap">Hal 1 / 1</span>
+                            <button type="button" id="btn-wall-next" class="px-2 py-1.5 hover:bg-slate-200 disabled:opacity-40 text-xs" title="Halaman Berikutnya">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            id="btn-wall-autoslide"
+                            class="px-3 py-1.5 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-[#0F172A] text-xs font-medium inline-flex items-center gap-1.5 rounded-none"
+                            title="Putar halaman otomatis setiap 12 detik jika peserta > 36"
+                        >
+                            <i data-lucide="play" class="w-3.5 h-3.5"></i>
+                            <span>Auto-Slide</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btn-fullscreen"
+                            class="px-3 py-1.5 border border-[#0B2545] bg-[#0B2545] hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors rounded-none"
+                        >
+                            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                            <span>Layar Penuh</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            id="btn-exit-fullscreen"
+                            class="hidden px-3 py-1.5 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-[#0F172A] text-xs font-medium inline-flex items-center gap-1.5 transition-colors rounded-none"
+                        >
+                            <i data-lucide="minimize-2" class="w-3.5 h-3.5"></i>
+                            <span>Keluar Layar Penuh</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PIAGAM PAKTA INTEGRITAS FRAME -->
+                <div class="piagam-outer shadow-sm">
+                    <div class="piagam-gold-frame">
+                        <div class="piagam-inner px-4 sm:px-10 py-6 sm:py-8">
+
+                            <!-- Top Brand Logos Strip (5 separate PNG logos with individual fallback) -->
+                            <div class="pb-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-center">
+                                <!-- 1. HCIR -->
+                                <div class="flex items-center pr-4 border-r border-slate-300">
+                                    <img
+                                        src="../assets/hcir.png"
+                                        alt="HCIR"
+                                        class="h-9 sm:h-11 w-auto object-contain"
+                                        onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                                    >
+                                    <div class="hidden flex items-center gap-2">
+                                        <span class="inline-block w-5 h-5 bg-[#0B2545] rotate-45"></span>
+                                        <div class="text-left leading-none">
+                                            <span class="text-sm font-extrabold tracking-tight text-[#0B2545] block">HCIR</span>
+                                            <span class="text-[8px] text-slate-500 tracking-wide">Home Center Indonesia Retail</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 2-5. Informa, Selma, Eyesoul, Pet Kingdom -->
+                                <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+                                    <!-- Informa -->
+                                    <div class="flex items-center">
+                                        <img
+                                            src="../assets/informa.png"
+                                            alt="Informa"
+                                            class="h-6 sm:h-7 w-auto object-contain"
+                                            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                                        >
+                                        <span class="hidden text-xs sm:text-sm text-[#0B2545] font-extrabold lowercase tracking-wide">informa</span>
+                                    </div>
+
+                                    <span class="text-slate-300">&bull;</span>
+
+                                    <!-- Selma -->
+                                    <div class="flex items-center">
+                                        <img
+                                            src="../assets/selma.png"
+                                            alt="Selma"
+                                            class="h-5 sm:h-6 w-auto object-contain"
+                                            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                                        >
+                                        <span class="hidden text-xs sm:text-sm text-[#B91C1C] font-bold tracking-widest">SELMA</span>
+                                    </div>
+
+                                    <span class="text-slate-300">&bull;</span>
+
+                                    <!-- Eyesoul -->
+                                    <div class="flex items-center">
+                                        <img
+                                            src="../assets/eyesoul.png"
+                                            alt="Eyesoul"
+                                            class="h-5 sm:h-6 w-auto object-contain"
+                                            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                                        >
+                                        <span class="hidden text-xs sm:text-sm text-[#D97706] lowercase font-semibold tracking-wide">eyesoul</span>
+                                    </div>
+
+                                    <span class="text-slate-300">&bull;</span>
+
+                                    <!-- Pet Kingdom -->
+                                    <div class="flex items-center">
+                                        <img
+                                            src="../assets/pet-kingdom.png"
+                                            alt="Pet Kingdom"
+                                            class="h-6 sm:h-7 w-auto object-contain"
+                                            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');"
+                                        >
+                                        <span class="hidden text-xs sm:text-sm text-[#0F766E] font-bold tracking-wider">PET KINGDOM</span>
+                                    </div>
+                                </div>
                             </div>
 
-                            <button
-                                type="button"
-                                id="btn-fullscreen"
-                                class="px-4 py-2.5 border border-[#0F172A] bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-medium inline-flex items-center gap-2 transition-colors rounded-none"
-                            >
-                                <i data-lucide="maximize-2" class="w-4 h-4"></i>
-                                <span>Mode Layar Penuh</span>
-                            </button>
+                            <!-- Piagam Title & Ribbon -->
+                            <div class="text-center mt-1">
+                                <h2 class="text-xl sm:text-3xl lg:text-[34px] font-extrabold tracking-wide text-[#0B2545] uppercase leading-tight">
+                                    PAKTA INTEGRITAS &amp; KOMITMEN PELAYANAN
+                                </h2>
+                                <div class="mt-2.5">
+                                    <span class="piagam-ribbon text-[11px] sm:text-xs font-bold tracking-[0.14em] uppercase">
+                                        SERVICE &amp; HOSPITALITY 2027 &bull; PT HOME CENTER INDONESIA RETAIL
+                                    </span>
+                                </div>
+                                <p class="font-editorial italic text-sm sm:text-base text-slate-700 mt-3">
+                                    &ldquo;Excellent Service is Not Just What We Do, But How We Make Customers Feel&rdquo;
+                                </p>
+                            </div>
 
-                            <button
-                                type="button"
-                                id="btn-exit-fullscreen"
-                                class="hidden px-4 py-2.5 border border-[#E2E8F0] bg-white hover:bg-slate-100 text-[#0F172A] text-xs font-medium inline-flex items-center gap-2 transition-colors rounded-none"
-                            >
-                                <i data-lucide="minimize-2" class="w-4 h-4"></i>
-                                <span>Keluar Layar Penuh</span>
-                            </button>
+                            <!-- Gold Divider -->
+                            <div class="flex items-center justify-center gap-3 my-4">
+                                <div class="h-[1px] w-24 sm:w-40 bg-gradient-to-r from-transparent to-[#C5A059]"></div>
+                                <span class="w-2 h-2 rotate-45 border border-[#C5A059] bg-white inline-block"></span>
+                                <div class="h-[1px] w-24 sm:w-40 bg-gradient-to-l from-transparent to-[#C5A059]"></div>
+                            </div>
+
+                            <!-- Commitment Text -->
+                            <div class="max-w-4xl mx-auto text-[11px] sm:text-[13px] text-[#0F172A] leading-relaxed">
+                                <p class="text-center mb-2.5">
+                                    Kami, seluruh jajaran manajemen dan tim PT HCIR (Informa, Selma, Eyesoul, dan Pet Kingdom), dengan penuh kesadaran dan tanggung jawab berkomitmen untuk:
+                                </p>
+                                <ul class="space-y-1 max-w-3xl mx-auto text-left pl-2 sm:pl-6">
+                                    <li class="flex items-start gap-2">
+                                        <span class="text-[#0B2545] font-bold">&bull;</span>
+                                        <span><strong>Hadir dengan Hati:</strong> Memberikan sambutan hangat, senyum tulus, dan perhatian penuh kepada setiap pelanggan.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="text-[#0B2545] font-bold">&bull;</span>
+                                        <span><strong>Melayani dengan Jujur:</strong> Menolak segala bentuk kecurangan transaksi dan menjaga integritas serta amanah perusahaan.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="text-[#0B2545] font-bold">&bull;</span>
+                                        <span><strong>Bertanggung Jawab Tanpa Alasan:</strong> Sigap membantu, proaktif mengabari, dan menuntaskan setiap kendala pelanggan sampai tuntas.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="text-[#0B2545] font-bold">&bull;</span>
+                                        <span><strong>Konsisten di Setiap Interaksi:</strong> Menjaga standar tertinggi di setiap proses, setiap waktu, dan di setiap toko demi kepercayaan pelanggan.</span>
+                                    </li>
+                                </ul>
+                                <p class="text-center mt-2.5">
+                                    Dengan menandatangani piagam ini, kami siap menjadi wajah terbaik Service &amp; Hospitality 2027.
+                                </p>
+                                <p class="text-center font-bold text-[#0B2545] mt-2 text-xs sm:text-sm">
+                                    Jakarta, 15 Desember 2026
+                                </p>
+                            </div>
+
+                            <!-- 36-Slot Signature Area (18 Left + Center Seal + 18 Right) -->
+                            <div class="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+
+                                <!-- Left 18 Slots (6 cols x 3 rows) -->
+                                <div id="piagam-grid-left" class="lg:col-span-5 grid grid-cols-3 sm:grid-cols-6 gap-x-2.5 gap-y-3"></div>
+
+                                <!-- Center Emblem Seal (Custom PNG with built-in SVG fallback) -->
+                                <div class="lg:col-span-2 flex items-center justify-center py-2">
+                                    <img
+                                        id="piagam-seal-img"
+                                        src="../assets/seal-logo.png"
+                                        alt="Stempel Komitmen Bersama"
+                                        class="w-32 h-32 sm:w-36 sm:h-36 object-contain drop-shadow-sm"
+                                        onerror="this.classList.add('hidden'); document.getElementById('piagam-seal-fallback').classList.remove('hidden');"
+                                    >
+                                    <svg id="piagam-seal-fallback" viewBox="0 0 200 200" class="hidden w-32 h-32 sm:w-36 sm:h-36 drop-shadow-sm" aria-label="Stempel Komitmen Bersama Service & Hospitality 2027 PT HCIR">
+                                        <circle cx="100" cy="100" r="94" fill="#0B2545" stroke="#C5A059" stroke-width="4"/>
+                                        <circle cx="100" cy="100" r="84" fill="none" stroke="#C5A059" stroke-width="1.5" stroke-dasharray="3 2"/>
+                                        <circle cx="100" cy="100" r="60" fill="#FFFFFF" stroke="#C5A059" stroke-width="2"/>
+                                        <path id="seal-top-arc" d="M 32,100 A 68,68 0 1,1 168,100" fill="none"/>
+                                        <text fill="#F8E3A3" font-size="11.5" font-weight="700" letter-spacing="1.6">
+                                            <textPath href="#seal-top-arc" startOffset="50%" text-anchor="middle">KOMITMEN BERSAMA</textPath>
+                                        </text>
+                                        <path id="seal-bottom-arc" d="M 30,104 A 70,70 0 0,0 170,104" fill="none"/>
+                                        <text fill="#F8E3A3" font-size="11.5" font-weight="700" letter-spacing="1.8">
+                                            <textPath href="#seal-bottom-arc" startOffset="50%" text-anchor="middle">PT HCIR</textPath>
+                                        </text>
+                                        <text x="100" y="84" text-anchor="middle" fill="#0B2545" font-size="11.5" font-weight="800" letter-spacing="0.5">SERVICE &amp;</text>
+                                        <text x="100" y="99" text-anchor="middle" fill="#0B2545" font-size="11.5" font-weight="800" letter-spacing="0.5">HOSPITALITY</text>
+                                        <line x1="65" y1="107" x2="135" y2="107" stroke="#C5A059" stroke-width="1.5"/>
+                                        <text x="100" y="125" text-anchor="middle" fill="#0B2545" font-size="14" font-weight="800">2027</text>
+                                        <polygon points="100,48 102,54 108,54 103,58 105,64 100,60 95,64 97,58 92,54 98,54" fill="#C5A059"/>
+                                    </svg>
+                                </div>
+
+                                <!-- Right 18 Slots (6 cols x 3 rows) -->
+                                <div id="piagam-grid-right" class="lg:col-span-5 grid grid-cols-3 sm:grid-cols-6 gap-x-2.5 gap-y-3"></div>
+                            </div>
+
                         </div>
                     </div>
-
-                    <!-- Subtle Progress Bar -->
-                    <div class="w-full h-1 bg-[#F8FAFC] mt-6 overflow-hidden">
-                        <div id="wall-progress-bar" class="h-full bg-[#0F172A] transition-all duration-500" style="width: 0%;"></div>
-                    </div>
-
-                    <!-- Per-Site Live Stats Strip -->
-                    <div id="wall-site-stats" class="hidden mt-4 flex flex-wrap items-center gap-2"></div>
-                </div>
-
-                <!-- Wall Search Bar -->
-                <div class="flex justify-end mb-8">
-                    <div class="relative w-full sm:w-72">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
-                        </span>
-                        <input
-                            type="text"
-                            id="wall-search"
-                            placeholder="Cari nama, site, atau pesan..."
-                            class="w-full pl-9 pr-3 py-2 text-xs border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] focus:outline-none focus:bg-white focus:border-[#0F172A] rounded-none"
-                        >
-                    </div>
-                </div>
-
-                <!-- Empty Wall State -->
-                <div id="wall-empty" class="hidden border border-[#E2E8F0] bg-[#F8FAFC] p-12 text-center rounded-none">
-                    <i data-lucide="pen-line" class="w-8 h-8 text-slate-400 mx-auto mb-3"></i>
-                    <p class="text-sm font-medium text-[#0F172A]">Belum ada tanda tangan masuk</p>
-                    <p class="text-xs text-slate-500 mt-1">Tanda tangan peserta akan muncul secara otomatis di layar ini.</p>
-                </div>
-
-                <!-- Open-Sheet Signature Grid (Max 40 active DOM entries by default) -->
-                <div id="wall-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10"></div>
-
-                <!-- Load More Button -->
-                <div id="wall-load-more-wrap" class="hidden mt-10 text-center">
-                    <button
-                        type="button"
-                        id="btn-wall-load-more"
-                        class="px-6 py-2.5 border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-semibold uppercase tracking-wider text-[#0F172A] inline-flex items-center gap-2 rounded-none"
-                    >
-                        <i data-lucide="chevrons-down" class="w-4 h-4"></i>
-                        <span>Muat Lebih Banyak</span>
-                    </button>
                 </div>
             </div>
         </section>
+
+        <!-- Pop-Up Spotlight Modal for New / Clicked Signature -->
+        <div id="wall-spotlight-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+            <div class="spotlight-pop-in w-full max-w-lg border-2 border-[#C5A059] bg-white shadow-xl rounded-none">
+                <div class="bg-[#0B2545] text-white px-5 py-3 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="pen-tool" class="w-4 h-4 text-[#C5A059]"></i>
+                        <span id="modal-spotlight-badge" class="text-xs font-semibold uppercase tracking-widest">Tanda Tangan Masuk</span>
+                    </div>
+                    <button type="button" id="btn-close-spotlight" class="text-slate-300 hover:text-white">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="p-6">
+                    <div class="border border-[#E2E8F0] bg-[#F8FAFC] p-4 flex items-center justify-center aspect-[2/1] mb-4">
+                        <img id="modal-spotlight-img" src="" alt="Tanda tangan" class="max-h-full max-w-full object-contain">
+                    </div>
+                    <div class="text-center">
+                        <h3 id="modal-spotlight-name" class="font-editorial text-2xl font-semibold text-[#0F172A]">-</h3>
+                        <p id="modal-spotlight-meta" class="text-xs text-slate-500 mt-1">-</p>
+                        <p id="modal-spotlight-message" class="hidden mt-3 px-4 py-2.5 border-l-2 border-[#C5A059] bg-[#F8FAFC] text-sm italic text-slate-700 text-left"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- MODE 2: Monitoring & Participant Management Table -->
         <section id="panel-table" class="hidden flex-1">

@@ -8,8 +8,11 @@
 (function () {
     'use strict';
 
-    const WALL_PAGE_SIZE = 40;
+    const PIAGAM_SLOTS_PER_PAGE = 36;
+    const PIAGAM_HALF_SLOTS = 18;
     const IMPORT_BATCH_SIZE = 100;
+    const AUTOSLIDE_INTERVAL_MS = 12000;
+    const SPOTLIGHT_AUTOCLOSE_MS = 4500;
     const { supabaseClient, isSupabaseConfigured } = window.APP_CONFIG || {};
 
     // DOM Elements - Views
@@ -36,18 +39,29 @@
     const elPanelWall = document.getElementById('panel-wall');
     const elPanelTable = document.getElementById('panel-table');
 
-    // DOM Elements - Wall
+    // DOM Elements - Wall (Pakta Integritas Piagam)
     const elWallProgressText = document.getElementById('wall-progress-text');
     const elWallProgressPercent = document.getElementById('wall-progress-percent');
     const elWallProgressBar = document.getElementById('wall-progress-bar');
     const elWallSiteStats = document.getElementById('wall-site-stats');
     const elWallSearch = document.getElementById('wall-search');
-    const elWallEmpty = document.getElementById('wall-empty');
-    const elWallGrid = document.getElementById('wall-grid');
-    const elWallLoadMoreWrap = document.getElementById('wall-load-more-wrap');
-    const elBtnWallLoadMore = document.getElementById('btn-wall-load-more');
+    const elPiagamGridLeft = document.getElementById('piagam-grid-left');
+    const elPiagamGridRight = document.getElementById('piagam-grid-right');
+    const elBtnWallPrev = document.getElementById('btn-wall-prev');
+    const elBtnWallNext = document.getElementById('btn-wall-next');
+    const elWallPageIndicator = document.getElementById('wall-page-indicator');
+    const elBtnWallAutoSlide = document.getElementById('btn-wall-autoslide');
     const elBtnFullscreen = document.getElementById('btn-fullscreen');
     const elBtnExitFullscreen = document.getElementById('btn-exit-fullscreen');
+
+    // DOM Elements - Spotlight Pop-Up Modal
+    const elSpotlightModal = document.getElementById('wall-spotlight-modal');
+    const elBtnCloseSpotlight = document.getElementById('btn-close-spotlight');
+    const elModalSpotlightBadge = document.getElementById('modal-spotlight-badge');
+    const elModalSpotlightImg = document.getElementById('modal-spotlight-img');
+    const elModalSpotlightName = document.getElementById('modal-spotlight-name');
+    const elModalSpotlightMeta = document.getElementById('modal-spotlight-meta');
+    const elModalSpotlightMessage = document.getElementById('modal-spotlight-message');
 
     // DOM Elements - Table & Excel
     const elStatTotalParticipants = document.getElementById('stat-total-participants');
@@ -73,7 +87,9 @@
     // Application State
     let participants = []; // Master list of all participants
     let sites = []; // Master list of registered sites
-    let wallLimit = WALL_PAGE_SIZE;
+    let wallPage = 1;
+    let autoSlideTimer = null;
+    let spotlightTimer = null;
     let currentPage = 1;
     let pageSize = 25;
     let searchQuery = '';
@@ -220,11 +236,92 @@
     // MODE 1: Live Signature Wall
     // =========================================================================
 
+    function openSpotlightModal(participant, isNewArrival = false) {
+        if (!elSpotlightModal || !participant) return;
+
+        if (spotlightTimer) {
+            clearTimeout(spotlightTimer);
+            spotlightTimer = null;
+        }
+
+        elModalSpotlightBadge.textContent = isNewArrival ? 'Tanda Tangan Baru Masuk' : 'Detail Tanda Tangan';
+        elModalSpotlightImg.src = participant.signature_url || '';
+        elModalSpotlightName.textContent = participant.full_name || '-';
+        elModalSpotlightMeta.textContent = `${participant.department || '-'} · ${formatDateTime(participant.signed_at)}`;
+
+        if (participant.message) {
+            elModalSpotlightMessage.textContent = `"${participant.message}"`;
+            elModalSpotlightMessage.classList.remove('hidden');
+        } else {
+            elModalSpotlightMessage.classList.add('hidden');
+            elModalSpotlightMessage.textContent = '';
+        }
+
+        elSpotlightModal.classList.remove('hidden');
+        refreshIcons();
+
+        if (isNewArrival) {
+            spotlightTimer = setTimeout(() => {
+                closeSpotlightModal();
+            }, SPOTLIGHT_AUTOCLOSE_MS);
+        }
+    }
+
+    function closeSpotlightModal() {
+        if (spotlightTimer) {
+            clearTimeout(spotlightTimer);
+            spotlightTimer = null;
+        }
+        if (elSpotlightModal) {
+            elSpotlightModal.classList.add('hidden');
+        }
+    }
+
+    function renderPiagamSlot(participant, isNew) {
+        if (!participant) {
+            return `
+                <div class="piagam-slot flex flex-col justify-end h-20 sm:h-24 px-1">
+                    <div class="h-12 sm:h-14 flex items-end justify-center"></div>
+                    <div class="border-t border-slate-400 pt-1 text-center">
+                        <p class="text-[8px] sm:text-[9px] text-slate-400 truncate">( Nama Lengkap / Site )</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        const siteLabel = participant.department || '-';
+        return `
+            <div
+                data-participant-id="${escapeHtml(participant.id)}"
+                class="piagam-slot piagam-slot-signed flex flex-col justify-end h-20 sm:h-24 px-1 ${isNew ? 'wall-card-new' : ''}"
+                title="${escapeHtml(participant.full_name)} - ${escapeHtml(siteLabel)}"
+            >
+                <div class="h-12 sm:h-14 flex items-end justify-center pb-0.5">
+                    <img
+                        src="${escapeHtml(participant.signature_url)}"
+                        alt="Tanda tangan ${escapeHtml(participant.full_name)}"
+                        loading="lazy"
+                        class="max-h-full max-w-full object-contain"
+                    >
+                </div>
+                <div class="border-t border-[#0B2545] pt-1 text-center">
+                    <p class="text-[9px] sm:text-[10px] font-bold text-[#0B2545] truncate leading-tight">
+                        ${escapeHtml(participant.full_name)}
+                    </p>
+                    <p class="text-[8px] text-slate-500 truncate leading-tight">
+                        ${escapeHtml(siteLabel)}
+                    </p>
+                </div>
+            </div>
+        `;
+    }
+
     function renderWall() {
         const totalCount = participants.length;
+        // Chronological order so signatures fill slot 1..36 left-to-right naturally
         const allSigned = participants
             .filter((p) => p.has_signed && p.signature_url)
-            .sort((a, b) => new Date(b.signed_at || 0) - new Date(a.signed_at || 0));
+            .sort((a, b) => new Date(a.signed_at || 0) - new Date(b.signed_at || 0));
 
         const signedCount = allSigned.length;
         const percent = totalCount > 0 ? Math.round((signedCount / totalCount) * 100) : 0;
@@ -247,9 +344,9 @@
                 elWallSiteStats.innerHTML = Array.from(siteCounts.entries())
                     .map(
                         ([name, count]) => `
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-medium text-[#0F172A] rounded-none">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 border border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-medium text-[#0F172A] rounded-none">
                                 <span class="text-slate-600">${escapeHtml(name)}</span>
-                                <span class="px-1.5 py-0.5 bg-[#0F172A] text-white font-mono text-[10px]">${count}</span>
+                                <span class="px-1 bg-[#0B2545] text-white font-mono text-[9px]">${count}</span>
                             </span>
                         `
                     )
@@ -270,65 +367,33 @@
               })
             : allSigned;
 
-        if (filteredSigned.length === 0) {
-            elWallEmpty.classList.remove('hidden');
-            elWallGrid.innerHTML = '';
-            elWallLoadMoreWrap.classList.add('hidden');
-            refreshIcons();
-            return;
+        const totalWallPages = Math.max(1, Math.ceil(filteredSigned.length / PIAGAM_SLOTS_PER_PAGE));
+        if (wallPage > totalWallPages) wallPage = totalWallPages;
+
+        elWallPageIndicator.textContent = `Hal ${wallPage} / ${totalWallPages}`;
+        elBtnWallPrev.disabled = wallPage <= 1;
+        elBtnWallNext.disabled = wallPage >= totalWallPages;
+
+        const startIdx = (wallPage - 1) * PIAGAM_SLOTS_PER_PAGE;
+        const pageItems = filteredSigned.slice(startIdx, startIdx + PIAGAM_SLOTS_PER_PAGE);
+
+        // Build 18 left slots + 18 right slots
+        let leftHtml = '';
+        for (let i = 0; i < PIAGAM_HALF_SLOTS; i++) {
+            const p = pageItems[i] || null;
+            leftHtml += renderPiagamSlot(p, p ? newlySignedIds.has(p.id) : false);
         }
 
-        elWallEmpty.classList.add('hidden');
+        let rightHtml = '';
+        for (let i = PIAGAM_HALF_SLOTS; i < PIAGAM_SLOTS_PER_PAGE; i++) {
+            const p = pageItems[i] || null;
+            rightHtml += renderPiagamSlot(p, p ? newlySignedIds.has(p.id) : false);
+        }
 
-        // Cap active DOM entries to wallLimit (default 40)
-        const visibleList = filteredSigned.slice(0, wallLimit);
-
-        elWallGrid.innerHTML = visibleList
-            .map((p, idx) => {
-                const isNew = newlySignedIds.has(p.id);
-                const deptText = p.department ? escapeHtml(p.department) : '-';
-                const seqNumber = String(filteredSigned.length - idx).padStart(3, '0');
-                const quoteHtml = p.message
-                    ? `<p class="mt-2 text-xs italic text-slate-600 leading-relaxed">"${escapeHtml(p.message)}"</p>`
-                    : '';
-
-                return `
-                    <article class="wall-entry flex flex-col ${isNew ? 'wall-card-new' : ''}">
-                        <div class="h-28 pb-2 flex items-end justify-center">
-                            <img
-                                src="${escapeHtml(p.signature_url)}"
-                                alt="Tanda tangan ${escapeHtml(p.full_name)}"
-                                loading="lazy"
-                                class="max-h-full max-w-full object-contain"
-                            >
-                        </div>
-                        <div class="wall-entry-line border-t border-[#CBD5E1] pt-2.5">
-                            <div class="flex items-baseline justify-between gap-2">
-                                <h4 class="font-editorial text-base font-semibold text-[#0F172A] truncate" title="${escapeHtml(p.full_name)}">
-                                    ${escapeHtml(p.full_name)}
-                                </h4>
-                                <span class="text-[11px] font-mono text-slate-400 shrink-0">#${seqNumber}</span>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-0.5 truncate" title="${deptText}">
-                                ${deptText} &middot; ${formatShortTime(p.signed_at)}
-                            </p>
-                            ${quoteHtml}
-                        </div>
-                    </article>
-                `;
-            })
-            .join('');
+        elPiagamGridLeft.innerHTML = leftHtml;
+        elPiagamGridRight.innerHTML = rightHtml;
 
         newlySignedIds.clear();
-
-        if (filteredSigned.length > wallLimit) {
-            elWallLoadMoreWrap.classList.remove('hidden');
-            elBtnWallLoadMore.querySelector('span').textContent =
-                `Muat Lebih Banyak (${filteredSigned.length - wallLimit} tersisa)`;
-        } else {
-            elWallLoadMoreWrap.classList.add('hidden');
-        }
-
         refreshIcons();
     }
 
@@ -361,6 +426,7 @@
                 { event: '*', schema: 'public', table: 'participants' },
                 (payload) => {
                     const { eventType, new: newRow, old: oldRow } = payload;
+                    let newlyArrivedRow = null;
 
                     if (eventType === 'INSERT' && newRow) {
                         const idx = participants.findIndex((p) => p.id === newRow.id);
@@ -371,6 +437,7 @@
                         }
                         if (newRow.has_signed) {
                             newlySignedIds.add(newRow.id);
+                            newlyArrivedRow = newRow;
                         }
                     } else if (eventType === 'UPDATE' && newRow) {
                         const idx = participants.findIndex((p) => p.id === newRow.id);
@@ -382,9 +449,16 @@
                         }
                         if (!wasSigned && newRow.has_signed) {
                             newlySignedIds.add(newRow.id);
+                            newlyArrivedRow = newRow;
                         }
                     } else if (eventType === 'DELETE' && oldRow) {
                         participants = participants.filter((p) => p.id !== oldRow.id);
+                    }
+
+                    if (newlyArrivedRow) {
+                        const signedCountNow = participants.filter((p) => p.has_signed && p.signature_url).length;
+                        wallPage = Math.max(1, Math.ceil(signedCountNow / PIAGAM_SLOTS_PER_PAGE));
+                        openSpotlightModal(newlyArrivedRow, true);
                     }
 
                     renderWall();
@@ -795,17 +869,74 @@
         loadAllParticipants();
     });
 
-    // Wall controls
-    elBtnWallLoadMore.addEventListener('click', () => {
-        wallLimit += WALL_PAGE_SIZE;
-        renderWall();
-    });
-    if (elWallSearch) {
-        elWallSearch.addEventListener('input', (e) => {
-            wallSearchQuery = e.target.value;
+    // Wall controls (Piagam pagination, search, auto-slide, spotlight modal)
+    if (elBtnWallPrev) {
+        elBtnWallPrev.addEventListener('click', () => {
+            if (wallPage > 1) {
+                wallPage -= 1;
+                renderWall();
+            }
+        });
+    }
+
+    if (elBtnWallNext) {
+        elBtnWallNext.addEventListener('click', () => {
+            wallPage += 1;
             renderWall();
         });
     }
+
+    if (elBtnWallAutoSlide) {
+        elBtnWallAutoSlide.addEventListener('click', () => {
+            if (autoSlideTimer) {
+                clearInterval(autoSlideTimer);
+                autoSlideTimer = null;
+                elBtnWallAutoSlide.classList.remove('bg-[#0B2545]', 'text-white', 'border-[#0B2545]');
+                elBtnWallAutoSlide.classList.add('bg-white', 'text-[#0F172A]', 'border-[#E2E8F0]');
+                elBtnWallAutoSlide.innerHTML = `<i data-lucide="play" class="w-3.5 h-3.5"></i><span>Auto-Slide</span>`;
+            } else {
+                autoSlideTimer = setInterval(() => {
+                    const signedCount = participants.filter((p) => p.has_signed && p.signature_url).length;
+                    const totalPages = Math.max(1, Math.ceil(signedCount / PIAGAM_SLOTS_PER_PAGE));
+                    wallPage = wallPage >= totalPages ? 1 : wallPage + 1;
+                    renderWall();
+                }, AUTOSLIDE_INTERVAL_MS);
+                elBtnWallAutoSlide.classList.remove('bg-white', 'text-[#0F172A]', 'border-[#E2E8F0]');
+                elBtnWallAutoSlide.classList.add('bg-[#0B2545]', 'text-white', 'border-[#0B2545]');
+                elBtnWallAutoSlide.innerHTML = `<i data-lucide="pause" class="w-3.5 h-3.5"></i><span>Auto-Slide Aktif</span>`;
+            }
+            refreshIcons();
+        });
+    }
+
+    if (elWallSearch) {
+        elWallSearch.addEventListener('input', (e) => {
+            wallSearchQuery = e.target.value;
+            wallPage = 1;
+            renderWall();
+        });
+    }
+
+    // Click any signed slot on Piagam to view Spotlight detail
+    function handlePiagamSlotClick(e) {
+        const slot = e.target.closest('[data-participant-id]');
+        if (!slot) return;
+        const pid = slot.getAttribute('data-participant-id');
+        const found = participants.find((p) => p.id === pid);
+        if (found) {
+            openSpotlightModal(found, false);
+        }
+    }
+
+    if (elPiagamGridLeft) elPiagamGridLeft.addEventListener('click', handlePiagamSlotClick);
+    if (elPiagamGridRight) elPiagamGridRight.addEventListener('click', handlePiagamSlotClick);
+    if (elBtnCloseSpotlight) elBtnCloseSpotlight.addEventListener('click', closeSpotlightModal);
+    if (elSpotlightModal) {
+        elSpotlightModal.addEventListener('click', (e) => {
+            if (e.target === elSpotlightModal) closeSpotlightModal();
+        });
+    }
+
     elBtnFullscreen.addEventListener('click', enterFullscreen);
     elBtnExitFullscreen.addEventListener('click', exitFullscreen);
 

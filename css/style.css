@@ -116,17 +116,66 @@ body {
     font-family: 'Newsreader', 'Georgia', 'Times New Roman', serif;
 }
 
-/* Open-Sheet Signature Entry (no boxed borders) */
-.wall-entry {
-    transition: opacity 0.25s ease, transform 0.25s ease;
+/* Pakta Integritas Piagam Frame (Navy & Gold Double Border) */
+.piagam-outer {
+    background-color: #0B2545;
+    padding: 12px;
+    border: 1px solid #081C36;
 }
 
-.wall-entry:hover .wall-entry-line {
-    border-color: #0F172A;
+.piagam-gold-frame {
+    border: 2px solid #C5A059;
+    padding: 4px;
+    background-color: #0B2545;
 }
 
-.wall-entry-line {
-    transition: border-color 0.2s ease;
+.piagam-inner {
+    background-color: #FFFFFF;
+    border: 1.5px solid #C5A059;
+    position: relative;
+}
+
+/* Ribbon Banner */
+.piagam-ribbon {
+    background-color: #0B2545;
+    color: #FFFFFF;
+    position: relative;
+    display: inline-block;
+    padding: 6px 32px;
+    clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+}
+
+/* Signature Slot on Piagam */
+.piagam-slot {
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.piagam-slot-signed {
+    cursor: pointer;
+}
+
+.piagam-slot-signed:hover {
+    background-color: #F8FAFC;
+}
+
+/* Spotlight Pop-Up Overlay Animation */
+@keyframes spotlightPopIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.86) translateY(16px);
+    }
+    70% {
+        opacity: 1;
+        transform: scale(1.02) translateY(-2px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.spotlight-pop-in {
+    animation: spotlightPopIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 /* Fullscreen Mode for Projector / Live Signature Wall */

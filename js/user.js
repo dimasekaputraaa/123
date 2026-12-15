@@ -29,7 +29,11 @@
     const elSessionBadge = document.getElementById('session-badge');
 
     const elLoginForm = document.getElementById('login-form');
+    const elSiteCombobox = document.getElementById('site-combobox');
+    const elInputSiteSearch = document.getElementById('input-site-search');
     const elInputSite = document.getElementById('input-site');
+    const elBtnToggleSiteList = document.getElementById('btn-toggle-site-list');
+    const elSiteDropdownList = document.getElementById('site-dropdown-list');
     const elInputFullName = document.getElementById('input-full-name');
     const elLoginError = document.getElementById('login-error');
     const elLoginErrorText = document.getElementById('login-error-text');
@@ -60,6 +64,7 @@
     let signaturePad = null;
     let currentParticipant = null;
     let isSubmitting = false;
+    let availableSites = [];
 
     function refreshIcons() {
         if (window.lucide) {
@@ -146,11 +151,55 @@
         currentParticipant = null;
     }
 
-    // Load available sites for dropdown
+    function renderSiteDropdown(filterText = '') {
+        if (!elSiteDropdownList) return;
+        const q = filterText.trim().toLowerCase();
+        const filtered = q
+            ? availableSites.filter((name) => name.toLowerCase().includes(q))
+            : availableSites;
+
+        elSiteDropdownList.innerHTML = '';
+
+        if (availableSites.length === 0) {
+            const li = document.createElement('li');
+            li.className = 'px-3 py-2.5 text-xs text-slate-500';
+            li.textContent = 'Belum ada daftar site yang diunggah admin';
+            elSiteDropdownList.appendChild(li);
+            return;
+        }
+
+        if (filtered.length === 0) {
+            const li = document.createElement('li');
+            li.className = 'px-3 py-2.5 text-xs text-slate-500';
+            li.textContent = 'Site tidak ditemukan';
+            elSiteDropdownList.appendChild(li);
+            return;
+        }
+
+        filtered.forEach((siteName) => {
+            const li = document.createElement('li');
+            const isSelected = elInputSite.value === siteName;
+            li.className = `px-3 py-2.5 text-sm cursor-pointer transition-colors ${
+                isSelected ? 'bg-[#0F172A] text-white font-medium' : 'text-[#0F172A] hover:bg-[#F8FAFC]'
+            }`;
+            li.textContent = siteName;
+            li.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                elInputSite.value = siteName;
+                elInputSiteSearch.value = siteName;
+                elSiteDropdownList.classList.add('hidden');
+                hideLoginError();
+                if (elInputFullName) elInputFullName.focus();
+            });
+            elSiteDropdownList.appendChild(li);
+        });
+    }
+
+    // Load available sites for searchable combobox
     async function loadSitesDropdown() {
-        if (!supabaseClient || !elInputSite) {
-            if (elInputSite) {
-                elInputSite.innerHTML = '<option value="">Supabase belum dikonfigurasi</option>';
+        if (!supabaseClient || !elInputSiteSearch) {
+            if (elInputSiteSearch) {
+                elInputSiteSearch.placeholder = 'Supabase belum dikonfigurasi';
             }
             return;
         }
@@ -161,22 +210,17 @@
             .order('name', { ascending: true });
 
         if (error) {
-            elInputSite.innerHTML = '<option value="">Gagal memuat daftar site</option>';
+            elInputSiteSearch.placeholder = 'Gagal memuat daftar site';
             return;
         }
 
-        if (!data || data.length === 0) {
-            elInputSite.innerHTML = '<option value="">Belum ada daftar site yang diunggah admin</option>';
-            return;
+        availableSites = (data || []).map((row) => row.name);
+        if (availableSites.length === 0) {
+            elInputSiteSearch.placeholder = 'Belum ada daftar site yang diunggah admin';
+        } else {
+            elInputSiteSearch.placeholder = 'Ketik untuk mencari atau pilih Site...';
         }
-
-        elInputSite.innerHTML = '<option value="">-- Pilih Site Anda --</option>';
-        data.forEach((row) => {
-            const opt = document.createElement('option');
-            opt.value = row.name;
-            opt.textContent = row.name;
-            elInputSite.appendChild(opt);
-        });
+        renderSiteDropdown('');
     }
 
     function initSignaturePad() {
@@ -442,11 +486,19 @@
         e.preventDefault();
         hideLoginError();
 
-        const site = elInputSite.value.trim();
+        let site = elInputSite.value.trim();
+        const typedSite = elInputSiteSearch ? elInputSiteSearch.value.trim() : '';
+        if (!site && typedSite) {
+            const exact = availableSites.find((s) => s.toLowerCase() === typedSite.toLowerCase());
+            if (exact) {
+                site = exact;
+                elInputSite.value = exact;
+            }
+        }
         const fullName = elInputFullName.value.trim();
 
         if (!site) {
-            showLoginError('Silakan pilih Site terlebih dahulu.');
+            showLoginError('Silakan cari dan pilih Site dari daftar terlebih dahulu.');
             return;
         }
         if (!fullName) {
@@ -551,12 +603,45 @@
     function handleLogout() {
         clearSession();
         elInputSite.value = '';
+        if (elInputSiteSearch) elInputSiteSearch.value = '';
         elInputFullName.value = '';
         hideLoginError();
         if (window.history && window.history.replaceState) {
             window.history.replaceState({}, document.title, window.location.pathname);
         }
         showSection('login');
+    }
+
+    if (elInputSiteSearch && elSiteDropdownList) {
+        elInputSiteSearch.addEventListener('focus', () => {
+            renderSiteDropdown(elInputSiteSearch.value);
+            elSiteDropdownList.classList.remove('hidden');
+        });
+
+        elInputSiteSearch.addEventListener('input', () => {
+            elInputSite.value = '';
+            renderSiteDropdown(elInputSiteSearch.value);
+            elSiteDropdownList.classList.remove('hidden');
+        });
+
+        if (elBtnToggleSiteList) {
+            elBtnToggleSiteList.addEventListener('click', () => {
+                const isHidden = elSiteDropdownList.classList.contains('hidden');
+                if (isHidden) {
+                    renderSiteDropdown('');
+                    elSiteDropdownList.classList.remove('hidden');
+                    elInputSiteSearch.focus();
+                } else {
+                    elSiteDropdownList.classList.add('hidden');
+                }
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (elSiteCombobox && !elSiteCombobox.contains(e.target)) {
+                elSiteDropdownList.classList.add('hidden');
+            }
+        });
     }
 
     if (elInputMessage && elMessageCharCount) {
