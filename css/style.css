@@ -1,0 +1,226 @@
+/* ==========================================================================
+   Digital Signature Wall & Attendance System
+   Custom Stylesheet: Sharp Corners, Clean Light Theme, Canvas & Fullscreen
+   ========================================================================== */
+
+:root {
+    --bg-primary: #FFFFFF;
+    --bg-secondary: #F8FAFC;
+    --border-subtle: #E2E8F0;
+    --text-primary: #0F172A;
+    --text-muted: #475569;
+    --ink-signature: #09090B;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Enforce sharp corners globally across cards, inputs, buttons, modals */
+.rounded-none-force,
+.swal2-popup,
+.swal2-confirm,
+.swal2-cancel,
+.swal2-deny,
+.swal2-input {
+    border-radius: 0 !important;
+}
+
+.swal2-popup {
+    border: 1px solid var(--border-subtle) !important;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08) !important;
+    color: var(--text-primary) !important;
+    background: var(--bg-primary) !important;
+}
+
+.swal2-title {
+    color: var(--text-primary) !important;
+    font-weight: 600 !important;
+    font-size: 1.125rem !important;
+}
+
+.swal2-html-container {
+    color: var(--text-muted) !important;
+    font-size: 0.9375rem !important;
+}
+
+/* Signature Canvas: prevent browser scroll/zoom while drawing on touch devices */
+#signature-canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    background-color: #FFFFFF;
+    cursor: crosshair;
+}
+
+/* Subtle architectural grid background for signature pad */
+.signature-pad-surface {
+    background-color: #FFFFFF;
+    background-image:
+        linear-gradient(to right, rgba(226, 232, 240, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(226, 232, 240, 0.35) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+/* Pop-up entrance animation for newly arrived signatures on the Live Wall */
+@keyframes wallCardEnter {
+    0% {
+        opacity: 0;
+        transform: scale(0.78) translateY(14px);
+    }
+    65% {
+        opacity: 1;
+        transform: scale(1.04) translateY(-2px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.wall-card-new {
+    animation: wallCardEnter 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    transform-origin: center center;
+}
+
+@keyframes spotlightReveal {
+    0% {
+        opacity: 0;
+        transform: scale(0.985);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.wall-spotlight-enter {
+    animation: spotlightReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Editorial Serif Font Helper */
+.font-editorial {
+    font-family: 'Newsreader', 'Georgia', 'Times New Roman', serif;
+}
+
+/* Pakta Integritas Piagam Frame (Navy & Gold Double Border) */
+.piagam-outer {
+    background-color: #0B2545;
+    padding: 12px;
+    border: 1px solid #081C36;
+}
+
+.piagam-gold-frame {
+    border: 2px solid #C5A059;
+    padding: 4px;
+    background-color: #0B2545;
+}
+
+.piagam-inner {
+    background-color: #FFFFFF;
+    border: 1.5px solid #C5A059;
+    position: relative;
+}
+
+/* Ribbon Banner */
+.piagam-ribbon {
+    background-color: #0B2545;
+    color: #FFFFFF;
+    position: relative;
+    display: inline-block;
+    padding: 6px 32px;
+    clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+}
+
+/* Signature Slot on Piagam */
+.piagam-slot {
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.piagam-slot-signed {
+    cursor: pointer;
+}
+
+.piagam-slot-signed:hover {
+    background-color: #F8FAFC;
+}
+
+/* Spotlight Pop-Up Overlay Animation */
+@keyframes spotlightPopIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.86) translateY(16px);
+    }
+    70% {
+        opacity: 1;
+        transform: scale(1.02) translateY(-2px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.spotlight-pop-in {
+    animation: spotlightPopIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Fullscreen Mode for Projector / Live Signature Wall */
+body.wall-fullscreen {
+    background-color: #FFFFFF;
+    overflow-x: hidden;
+}
+
+body.wall-fullscreen .admin-chrome {
+    display: none !important;
+}
+
+body.wall-fullscreen #wall-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+    max-width: 100%;
+    padding-left: 2rem;
+    padding-right: 2rem;
+}
+
+/* Spinner animation */
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin-fast {
+    animation: spin 0.75s linear infinite;
+}
+
+/* Clean minimal scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #F8FAFC;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+}
